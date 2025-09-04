@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>cmd</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: #0f0;
+      font-family: "Consolas", "Monaco", monospace;
+      font-size: 16px;
+    }
+    .terminal {
+      padding: 20px;
+      white-space: pre-wrap;
+    }
+    .prompt {
+      color: #0f0;
+    }
+    .input-line {
+      display: flex;
+    }
+    .input-line .prompt {
+      margin-right: 8px;
+    }
+    input {
+      background: transparent;
+      border: none;
+      color: #0f0;
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+      flex: 1;
+    }
+    .border {
+      letter-spacing: 2px;
+    }
+    .progress {
+      display: inline-block;
+      background: #003300;
+      height: 14px;
+      width: 200px;
+      margin-left: 10px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #0f0;
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal" id="terminal">
+    <div class="border" id="welcome-border"></div>
+    <div class="prompt">$ <span id="output"></span></div>
+    <div class="input-line">
+      <span class="prompt">$</span>
+      <input type="text" id="command" autofocus />
+    </div>
+  </div>
+
+  <script>
+    const welcomeText = "欢迎使用";
+    const borderChar = "━";
+    const border = borderChar.repeat(welcomeText.length + 4);
+
+    const welcomeBorderEl = document.getElementById("welcome-border");
+    const outputEl = document.getElementById("output");
+    const commandInput = document.getElementById("command");
+
+    welcomeBorderEl.textContent = border;
+
+    let i = 0;
+    function typeWelcome() {
+      if (i < welcomeText.length) {
+        outputEl.textContent += welcomeText.charAt(i);
+        i++;
+        setTimeout(typeWelcome, 150);
+      }
+    }
+    typeWelcome();
+
+    let history = [];
+    let historyIndex = -1;
+
+    commandInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const cmd = commandInput.value.trim();
+        history.push(cmd);
+        historyIndex = history.length;
+        processCommand(cmd);
+        commandInput.value = "";
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (historyIndex > 0) historyIndex--;
+        commandInput.value = history[historyIndex] || "";
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (historyIndex < history.length - 1) historyIndex++;
+        commandInput.value = history[historyIndex] || "";
+      }
+    });
+
+    function printLine(text) {
+      const terminal = document.getElementById("terminal");
+      const line = document.createElement("div");
+      line.textContent = text;
+      terminal.insertBefore(line, terminal.lastChild);
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function processCommand(cmd) {
+      const terminal = document.getElementById("terminal");
+      const newLine = document.createElement("div");
+      newLine.className = "prompt";
+      newLine.textContent = `$ ${cmd}`;
+      terminal.insertBefore(newLine, terminal.lastChild);
+
+      switch (cmd.toLowerCase()) {
+        case "help":
+          printLine("可用命令: help, about, clear, scan, die，关于作者");
+          break;
+        case "about":
+          printLine("只是仿终端当个乐子看就行了。");
+          break;
+        case "clear":
+          terminal.innerHTML = "";
+          terminal.appendChild(welcomeBorderEl);
+          terminal.appendChild(outputEl.parentNode);
+          terminal.appendChild(document.querySelector(".input-line"));
+          break;
+        case "scan":
+          scanDisk();
+          break;
+        case "die":
+          systemCrash();
+          break;
+        default:
+          printLine(`未知命令: ${cmd}，输入 help 查看帮助`);
+      }
+    }
+
+    function scanDisk() {
+      printLine("开始扫描磁盘...");
+      const progressLine = document.createElement("div");
+      progressLine.innerHTML = "进度: <span class='progress'><span class='progress-bar' id='bar'></span></span> 0%";
+      document.getElementById("terminal").insertBefore(progressLine, document.querySelector(".input-line"));
+      const bar = document.getElementById("bar");
+      let p = 0;
+      const timer = setInterval(() => {
+        p += Math.floor(Math.random() * 10) + 1;
+        if (p >= 100) {
+          p = 100;
+          clearInterval(timer);
+          setTimeout(() => {
+            printLine("扫描完成:");
+            printLine("  C:\\Users\\");
+            printLine("  C:\\Windows\\");
+            printLine("  D:\\Games\\");
+          }, 300);
+        }
+        bar.style.width = p + "%";
+        progressLine.innerHTML = `进度: <span class='progress'><span class='progress-bar' style='width:${p}%'></span></span> ${p}%`;
+        window.scrollTo(0, document.body.scrollHeight);
+      }, 150);
+    }
+
+    function systemCrash() {
+      let count = 0;
+      const crashInterval = setInterval(() => {
+        printLine("成功: 内存访问成功 0x" + Math.floor(Math.random() * 0xFFFF).toString(16).toUpperCase());
+        count++;
+        printLine("成功: 已删除 0x" + Math.floor(Math.random() * 0xFFFF).toString(16).toUpperCase());
+        count++;
+        if (count > 1000) {
+          clearInterval(crashInterval);
+          printLine("================系统已崩溃==================");
+        }
+      }, 80);
+    }
+  </script>
+</body>
+</html>
